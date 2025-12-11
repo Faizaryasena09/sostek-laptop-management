@@ -29,10 +29,18 @@ const SettingsIcon = ({ className }) => (
   </svg>
 );
 
+const KelasIcon = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.25278C12 6.25278 10.8333 4 8.5 4C5.5 4 3 6.5 3 9.5C3 12.5 8.5 18 12 20C15.5 18 21 12.5 21 9.5C21 6.5 18.5 4 15.5 4C13.1667 4 12 6.25278 12 6.25278Z" />
+    </svg>
+);
+
+
 // --- CONFIG MENU ---
 const menuItems = [
   { href: '/dashboard', label: 'Overview', icon: HomeIcon }, // Ubah label Home -> Overview agar lebih teknis
   { href: '/dashboard/laptops', label: 'Laptops', icon: LaptopIcon },
+  { href: '/dashboard/kelas', label: 'Kelas', icon: KelasIcon },
   { href: '/dashboard/users', label: 'Users', icon: UsersIcon },
   { href: '/dashboard/settings', label: 'Settings', icon: SettingsIcon },
 ];
@@ -62,7 +70,7 @@ export default function Sidebar() {
         </p>
         
         {menuItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive = pathname.startsWith(item.href);
           const Icon = item.icon;
 
           return (
