@@ -30,7 +30,7 @@ export default function DashboardClientLayout({ userName, userRole, children }) 
                 <HamburgerIcon className="w-6 h-6" />
             </button>
             <div className="text-sm font-semibold text-zinc-100">
-                AdminPanel
+                Admin Panel
             </div>
         </div>
         <div className="flex-1">

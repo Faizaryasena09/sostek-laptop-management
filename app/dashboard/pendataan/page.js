@@ -43,8 +43,7 @@ const StatsChart = ({ data }) => {
         <div className="w-full h-64 bg-white p-4 rounded-lg shadow-md flex items-end justify-around gap-2">
             {data.map((item, index) => {
                 const date = new Date(item.date);
-                // Adjust for timezone to prevent off-by-one day errors
-                const adjustedDate = new Date(date.valueOf() + date.getTimezoneOffset() * 60 * 1000);
+                const adjustedDate = new Date(date);
                 const barHeight = (item.count / maxValue) * 100;
                 
                 return (

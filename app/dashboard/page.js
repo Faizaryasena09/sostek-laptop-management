@@ -37,6 +37,7 @@ const StatCard = ({ title, value, icon, colorClass }) => (
 
 export default function DashboardPage() {
   const [user, setUser] = useState(null);
+  const [stats, setStats] = useState({ totalLaptops: 0, totalClasses: 0, activeUsers: 0 });
   const router = useRouter();
   const [greeting, setGreeting] = useState('Good Day');
 
@@ -49,24 +50,34 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    async function fetchUser() {
+    async function fetchData() {
       try {
-        const res = await fetch('/api/user');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.isLoggedIn) {
-            setUser(data.user);
+        const [userRes, statsRes] = await Promise.all([
+          fetch('/api/user'),
+          fetch('/api/dashboard-stats')
+        ]);
+
+        if (userRes.ok) {
+          const userData = await userRes.json();
+          if (userData.isLoggedIn) {
+            setUser(userData.user);
           } else {
             router.push('/');
           }
         } else {
           router.push('/');
         }
+        
+        if (statsRes.ok) {
+            const statsData = await statsRes.json();
+            setStats(statsData);
+        }
+
       } catch (e) {
         router.push('/');
       }
     }
-    fetchUser();
+    fetchData();
   }, [router]);
 
   if (!user) {
@@ -95,19 +106,19 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <StatCard 
             title="Total Laptops" 
-            value="124" 
+            value={stats.totalLaptops} 
             icon={<LaptopIcon />} 
             colorClass="bg-blue-500" // Background untuk icon wrapper
         />
         <StatCard 
             title="Total Classes" 
-            value="12" 
+            value={stats.totalClasses} 
             icon={<ClassIcon />} 
             colorClass="bg-green-500" 
         />
         <StatCard 
             title="Active Users" 
-            value="3" 
+            value={stats.activeUsers} 
             icon={<UsersIcon />} 
             colorClass="bg-purple-500" 
         />

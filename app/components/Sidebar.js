@@ -96,9 +96,9 @@ export default function Sidebar({ userName, userRole, setSidebarOpen }) {
         <div className="flex items-center gap-3">
           {/* Logo lebih kecil dan elegan */}
           <div className="w-6 h-6 bg-white rounded flex items-center justify-center shadow-[0_0_10px_rgba(255,255,255,0.2)]">
-            <span className="text-zinc-950 font-bold text-xs">A</span>
+            <span className="text-zinc-950 font-bold text-xs">LM</span>
           </div>
-          <h2 className="text-sm font-semibold text-zinc-100 tracking-wide">AdminPanel</h2>
+          <h2 className="text-sm font-semibold text-zinc-100 tracking-wide">Laptop Management</h2>
         </div>
         <button 
             onClick={() => setSidebarOpen(false)}
