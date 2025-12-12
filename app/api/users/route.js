@@ -1,6 +1,7 @@
 // app/api/users/route.js
 import { query } from '@/lib/db';
 import { NextResponse } from 'next/server';
+import bcrypt from 'bcrypt';
 
 // GET all users
 export async function GET() {
@@ -27,10 +28,13 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Username, password, and role are required' }, { status: 400 });
     }
 
-    // In a real application, you should hash the password before saving it.
+    // Hash the password before saving
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
     const result = await query({
       query: "INSERT INTO users (username, password, role) VALUES (?, ?, ?)",
-      values: [username, password, role],
+      values: [username, hashedPassword, role],
     });
 
     const newUser = {

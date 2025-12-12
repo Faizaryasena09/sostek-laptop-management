@@ -39,11 +39,11 @@ function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md' }) {
 
 // --- FORMS ---
 
-function LaptopForm({ initialData = null, onSubmit, onClose, isEdit = false }) {
+function LaptopForm({ initialData = null, onSubmit, onClose, isEdit = false, kelasList = [] }) {
     const [formData, setFormData] = useState({
         nama_pemilik: initialData?.nama_pemilik || '',
         no_loker: initialData?.no_loker || '',
-        kelas: initialData?.kelas || ''
+        kelas: initialData?.kelas || (kelasList.length > 0 ? kelasList[0].nama_kelas : '')
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -100,7 +100,11 @@ function LaptopForm({ initialData = null, onSubmit, onClose, isEdit = false }) {
                 </div>
                 <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
-                    <input name="kelas" type="text" value={formData.kelas} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-black" placeholder="Ex: 12 IPA 1" />
+                    <select name="kelas" value={formData.kelas} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-black">
+                        {kelasList.map(k => (
+                            <option key={k.id} value={k.nama_kelas}>{k.nama_kelas}</option>
+                        ))}
+                    </select>
                 </div>
             </div>
             
@@ -176,6 +180,8 @@ export default function LaptopsPage() {
   const [filteredLaptops, setFilteredLaptops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [kelasList, setKelasList] = useState([]);
+  const [classFilter, setClassFilter] = useState('');
   
   // Modal States
   const [modalType, setModalType] = useState(null); // 'add', 'import', 'edit', 'delete'
@@ -198,20 +204,35 @@ export default function LaptopsPage() {
     finally { setLoading(false); }
   }
 
+  async function fetchKelas() {
+      try {
+          const res = await fetch('/api/kelas');
+          if(res.ok) {
+              const data = await res.json();
+              setKelasList(Array.isArray(data) ? data : []);
+          }
+      } catch (e) { console.error(e); }
+  }
+
   useEffect(() => {
     fetchLaptops();
+    fetchKelas();
   }, []);
 
-  // Search Logic
+  // Search and Filter Logic
   useEffect(() => {
     const lowerQuery = searchQuery.toLowerCase();
-    const filtered = laptops.filter(laptop => 
-        laptop.nama_pemilik?.toLowerCase().includes(lowerQuery) || 
-        laptop.no_loker?.toLowerCase().includes(lowerQuery) ||
-        laptop.kelas?.toLowerCase().includes(lowerQuery)
+    let filtered = laptops.filter(laptop => 
+        (laptop.nama_pemilik?.toLowerCase().includes(lowerQuery) || 
+        laptop.no_loker?.toLowerCase().includes(lowerQuery))
     );
+
+    if (classFilter) {
+        filtered = filtered.filter(laptop => laptop.kelas === classFilter);
+    }
+    
     setFilteredLaptops(filtered);
-  }, [searchQuery, laptops]);
+  }, [searchQuery, classFilter, laptops]);
 
   // Handlers
   const handleAddSuccess = (newLaptop) => {
@@ -264,18 +285,32 @@ export default function LaptopsPage() {
         </div>
       </div>
 
-      {/* 2. SEARCH BAR */}
-      <div className="mb-6 relative max-w-md">
-        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <SearchIcon />
+      {/* 2. SEARCH & FILTER BARS */}
+      <div className="mb-6 flex gap-4">
+        <div className="relative flex-grow">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <SearchIcon />
+            </div>
+            <input 
+                type="text" 
+                placeholder="Search by name, locker..." 
+                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition duration-150 ease-in-out text-black"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+            />
         </div>
-        <input 
-            type="text" 
-            placeholder="Search by name, locker, or class..." 
-            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition duration-150 ease-in-out"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-        />
+        <div className="relative">
+            <select 
+                value={classFilter} 
+                onChange={(e) => setClassFilter(e.target.value)}
+                className="block w-full pl-3 pr-10 py-2 border border-gray-300 rounded-lg leading-5 bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition duration-150 ease-in-out text-black"
+            >
+                <option value="">All Classes</option>
+                {kelasList.map(k => (
+                    <option key={k.id} value={k.nama_kelas}>{k.nama_kelas}</option>
+                ))}
+            </select>
+        </div>
       </div>
 
       {/* 3. TABLE */}
@@ -332,14 +367,13 @@ export default function LaptopsPage() {
 
       {/* --- MODALS SECTION --- */}
       
-      {/* ADD MODAL */}
       <Modal isOpen={modalType === 'add'} onClose={closeModal} title="Add New Laptop">
-        <LaptopForm onSubmit={handleAddSuccess} onClose={closeModal} />
+        <LaptopForm onSubmit={handleAddSuccess} onClose={closeModal} kelasList={kelasList} />
       </Modal>
 
       {/* EDIT MODAL */}
       <Modal isOpen={modalType === 'edit'} onClose={closeModal} title="Edit Laptop">
-        <LaptopForm isEdit={true} initialData={selectedLaptop} onSubmit={handleUpdateSuccess} onClose={closeModal} />
+        <LaptopForm isEdit={true} initialData={selectedLaptop} onSubmit={handleUpdateSuccess} onClose={closeModal} kelasList={kelasList} />
       </Modal>
 
       {/* IMPORT MODAL */}

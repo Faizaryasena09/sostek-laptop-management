@@ -2,22 +2,8 @@
 import { query } from '@/lib/db';
 import { NextResponse } from 'next/server';
 
-async function ensureTableExists() {
-    await query({
-        query: `
-        CREATE TABLE IF NOT EXISTS kelas (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            nama_kelas VARCHAR(255) NOT NULL UNIQUE,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-        `,
-        values: [],
-    });
-}
-
 export async function GET() {
     try {
-        await ensureTableExists();
         const kelas = await query({
             query: "SELECT * FROM kelas ORDER BY nama_kelas ASC",
             values: [],
@@ -30,7 +16,6 @@ export async function GET() {
 
 export async function POST(request) {
     try {
-        await ensureTableExists();
         const { nama_kelas } = await request.json();
 
         if (!nama_kelas) {

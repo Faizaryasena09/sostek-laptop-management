@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  --background: #6544e8;
   --foreground: #171717;
   --primary-blue: #3b82f6; /* Tailwind blue-500 */
-  --light-blue-bg: #eff6ff; /* Tailwind blue-50 */
+  --light-blue-bg: #4789e0; /* Tailwind blue-50 */
 }
 
 @theme inline {
@@ -17,7 +17,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
-    --foreground: #ededed;
+    --foreground: #a0a9e7;
     --primary-blue: #60a5fa; /* Tailwind blue-400 for dark mode */
     --light-blue-bg: #1e3a8a; /* Tailwind blue-900 for dark mode */
   }
