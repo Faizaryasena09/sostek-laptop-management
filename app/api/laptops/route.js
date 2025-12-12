@@ -37,7 +37,16 @@ export async function GET() {
     try {
         await ensureTableExists();
         const laptops = await query({
-            query: "SELECT * FROM laptops ORDER BY created_at DESC",
+            query: `
+                SELECT 
+                    l.*,
+                    s.id IS NOT NULL AS is_confiscated,
+                    s.alasan AS confiscation_reason,
+                    s.tanggal_sita AS confiscation_date
+                FROM laptops l
+                LEFT JOIN sita_laptop s ON l.id = s.laptop_id AND s.tanggal_pengembalian IS NULL
+                ORDER BY l.nama_pemilik ASC
+            `,
             values: [],
         });
         return NextResponse.json(laptops);

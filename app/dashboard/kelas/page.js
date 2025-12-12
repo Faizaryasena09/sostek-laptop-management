@@ -84,7 +84,7 @@ function AddKelasForm({ onKelasAdded, onClose }) {
                     type="text"
                     value={namaKelas}
                     onChange={(e) => setNamaKelas(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-colors"
+                    className="w-full text-black px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-colors"
                     placeholder="e.g., XII IPA 1"
                     autoFocus
                 />
@@ -192,7 +192,7 @@ export default function KelasPage() {
                 <input 
                     type="text" 
                     placeholder="Search classes..." 
-                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition duration-150 ease-in-out"
+                    className="block text-black w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition duration-150 ease-in-out"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
