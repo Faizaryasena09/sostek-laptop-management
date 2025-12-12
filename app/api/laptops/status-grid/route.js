@@ -21,11 +21,11 @@ export async function GET(request) {
 
     // 2. Fetch all relevant events in the date range
     const eventsQuery = `
-        SELECT laptop_id, 'absensi' as type, status, absen_date as date FROM absensi_laptop WHERE absen_date BETWEEN ? AND ?
+        SELECT laptop_id, 'absensi' as type, status, DATE_FORMAT(absen_date, '%Y-%m-%d') as date FROM absensi_laptop WHERE absen_date BETWEEN ? AND ?
         UNION ALL
-        SELECT laptop_id, 'izin' as type, 'Izin' as status, p.created_at as date FROM perizinan p WHERE p.created_at BETWEEN ? AND ?
+        SELECT laptop_id, 'izin' as type, 'Izin' as status, DATE_FORMAT(p.created_at, '%Y-%m-%d') as date FROM perizinan p WHERE p.created_at BETWEEN ? AND ?
         UNION ALL
-        SELECT laptop_id, 'sita' as type, 'Disita' as status, s.tanggal_sita as date FROM sita_laptop s WHERE s.tanggal_sita BETWEEN ? AND ? AND s.tanggal_pengembalian IS NULL
+        SELECT laptop_id, 'sita' as type, 'Disita' as status, DATE_FORMAT(s.tanggal_sita, '%Y-%m-%d') as date FROM sita_laptop s WHERE s.tanggal_sita BETWEEN ? AND ? AND s.tanggal_pengembalian IS NULL
     `;
     const events = await query({ query: eventsQuery, values: [startDateStr, endDateStr, startDateStr, fullEndDateStr, startDateStr, fullEndDateStr] });
 
@@ -35,7 +35,7 @@ export async function GET(request) {
         if (!eventsByLaptop[event.laptop_id]) {
             eventsByLaptop[event.laptop_id] = {};
         }
-        const eventDate = new Date(event.date).toISOString().split('T')[0];
+        const eventDate = event.date; // Directly use the formatted date
         
         // Prioritize Sita > Izin > Absensi
         if (!eventsByLaptop[event.laptop_id][eventDate] || event.type === 'sita') {

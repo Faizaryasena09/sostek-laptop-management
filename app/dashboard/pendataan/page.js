@@ -457,6 +457,30 @@ const PerizinanContent = () => {
         }
     };
 
+    const handleDelete = async (permitId) => {
+        if (!window.confirm('Are you sure you want to delete this permit?')) {
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/perizinan', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ permitId }),
+            });
+
+            if (res.ok) {
+                await fetchPermits(); // Refetch permits to update the UI
+            } else {
+                const errorData = await res.json();
+                alert(`Failed to delete permit: ${errorData.error || 'Unknown error'}`);
+            }
+        } catch (error) {
+            console.error('Error deleting permit:', error);
+            alert('An error occurred while deleting the permit.');
+        }
+    };
+
     const filteredPermitsList = permits.filter(p => {
         const matchesClass = classFilter ? p.laptop.kelas === classFilter : true;
         const matchesSearch = searchTerm ? p.laptop.nama_pemilik.toLowerCase().includes(searchTerm.toLowerCase()) : true;
@@ -554,8 +578,13 @@ const PerizinanContent = () => {
                                     <p className="font-semibold text-gray-900">{permit.laptop.nama_pemilik} <span className="font-normal text-gray-600">({permit.laptop.kelas})</span></p>
                                     <p className="text-sm text-gray-500">{permit.reason}</p>
                                 </div>
-                                <div className="text-sm text-gray-500 text-right">
-                                    <p>{new Date(permit.from).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} - {new Date(permit.to).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</p>
+                                <div className="flex items-center gap-2">
+                                    <div className="text-sm text-gray-500 text-right">
+                                        <p>{new Date(permit.from).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} - {new Date(permit.to).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</p>
+                                    </div>
+                                    <button onClick={() => handleDelete(permit.id)} className="text-red-500 hover:text-red-700">
+                                        Hapus
+                                    </button>
                                 </div>
                             </div>
                         ))}

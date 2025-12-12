@@ -53,10 +53,7 @@ const StatusGrid = ({ data, startDate, endDate }) => {
     const dates = useMemo(() => {
         const dateArray = [];
         let currentDate = new Date(startDate);
-        // Adjust for timezone issues when creating the date from string
-        currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
         const end = new Date(endDate);
-        end.setMinutes(end.getMinutes() + end.getTimezoneOffset());
         
         while (currentDate <= end) {
             dateArray.push(new Date(currentDate));

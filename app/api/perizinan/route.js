@@ -41,6 +41,29 @@ export async function GET() {
   }
 }
 
+// DELETE: Delete a permit
+export async function DELETE(request) {
+  try {
+    const { permitId } = await request.json();
+
+    if (!permitId) {
+      return NextResponse.json({ error: 'Permit ID is required' }, { status: 400 });
+    }
+
+    const deleteQuery = `DELETE FROM perizinan WHERE id = ?`;
+    
+    await query({
+      query: deleteQuery,
+      values: [permitId]
+    });
+
+    return NextResponse.json({ message: 'Permit deleted successfully' });
+  } catch (error) {
+    console.error('Failed to delete permit:', error);
+    return NextResponse.json({ error: 'Failed to delete permit', details: error.message }, { status: 500 });
+  }
+}
+
 // POST: Create a new permit
 export async function POST(request) {
   try {
