@@ -26,35 +26,103 @@ const tabs = [
   { name: 'Sita Laptop', icon: ShieldExclamationIcon, component: 'Sita' },
 ];
 
-const DummyChart = () => (
-    <div className="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center">
-        <p className="text-gray-500">Chart will be displayed here</p>
-    </div>
-);
+const StatsChart = ({ data }) => {
+    if (!data || data.length === 0) {
+        return (
+            <div className="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                <p className="text-gray-500">No data available for chart.</p>
+            </div>
+        );
+    }
 
-const OverviewContent = () => (
-    <div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Overview & Statistics</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white p-6 rounded-lg shadow-md">
-                <h3 className="text-gray-500 text-sm font-medium">Laptops Checked In</h3>
-                <p className="text-3xl font-bold text-green-600 mt-2">120</p>
+    const maxValue = Math.max(...data.map(item => item.count), 0) || 1;
+    const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    return (
+        <div className="w-full h-64 bg-white p-4 rounded-lg shadow-md flex items-end justify-around gap-2">
+            {data.map((item, index) => {
+                const date = new Date(item.date);
+                // Adjust for timezone to prevent off-by-one day errors
+                const adjustedDate = new Date(date.valueOf() + date.getTimezoneOffset() * 60 * 1000);
+                const barHeight = (item.count / maxValue) * 100;
+                
+                return (
+                    <div key={index} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                        <div className="relative w-full h-full flex items-end justify-center group">
+                            <div 
+                                className="w-3/4 bg-blue-500 hover:bg-blue-600 transition-colors rounded-t-md"
+                                style={{ height: `${barHeight}%` }}
+                            >
+                                <span className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-700 text-white text-xs rounded py-1 px-2">
+                                    {item.count}
+                                </span>
+                            </div>
+                        </div>
+                        <span className="text-xs text-gray-500">{dayLabels[adjustedDate.getDay()]}</span>
+                    </div>
+                );
+            })}
+        </div>
+    );
+};
+
+const OverviewContent = () => {
+    const [stats, setStats] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchStats = async () => {
+            setLoading(true);
+            try {
+                const res = await fetch('/api/statistik');
+                if (res.ok) {
+                    setStats(await res.json());
+                } else {
+                    console.error("Failed to fetch stats");
+                    setStats(null);
+                }
+            } catch (error) {
+                console.error("Error fetching stats:", error);
+                setStats(null);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchStats();
+    }, []);
+
+    if (loading) {
+        return <div className="text-center p-8 text-gray-500">Loading statistics...</div>;
+    }
+
+    if (!stats) {
+        return <div className="text-center p-8 text-red-500">Failed to load statistics.</div>;
+    }
+    
+    return (
+        <div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">Overview & Statistics</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-white p-6 rounded-lg shadow-md">
+                    <h3 className="text-gray-500 text-sm font-medium">Laptops Checked In (Today)</h3>
+                    <p className="text-3xl font-bold text-green-600 mt-2">{stats.laptopsCheckedIn}</p>
+                </div>
+                <div className="bg-white p-6 rounded-lg shadow-md">
+                    <h3 className="text-gray-500 text-sm font-medium">Laptops with Permit (Active)</h3>
+                    <p className="text-3xl font-bold text-yellow-600 mt-2">{stats.laptopsWithPermit}</p>
+                </div>
+                <div className="bg-white p-6 rounded-lg shadow-md">
+                    <h3 className="text-gray-500 text-sm font-medium">Laptops Confiscated</h3>
+                    <p className="text-3xl font-bold text-red-600 mt-2">{stats.laptopsConfiscated}</p>
+                </div>
             </div>
-            <div className="bg-white p-6 rounded-lg shadow-md">
-                <h3 className="text-gray-500 text-sm font-medium">Laptops with Permit</h3>
-                <p className="text-3xl font-bold text-yellow-600 mt-2">15</p>
-            </div>
-            <div className="bg-white p-6 rounded-lg shadow-md">
-                <h3 className="text-gray-500 text-sm font-medium">Laptops Confiscated</h3>
-                <p className="text-3xl font-bold text-red-600 mt-2">8</p>
+            <div className="mt-8">
+                <h3 className="text-xl font-semibold text-gray-800 mb-4">Check-in Trends (Last 7 Days)</h3>
+                <StatsChart data={stats.checkInTrends} />
             </div>
         </div>
-        <div className="mt-8">
-            <h3 className="text-xl font-semibold text-gray-800 mb-4">Check-in/Check-out Trends</h3>
-            <DummyChart />
-        </div>
-    </div>
-);
+    );
+};
 
 const AbsensiContent = () => {
     const [laptops, setLaptops] = useState([]);
@@ -62,22 +130,34 @@ const AbsensiContent = () => {
     const [isCheckInAction, setIsCheckInAction] = useState(true); // true = "Kumpulkan", false = "Batal Kumpulkan"
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState(false);
+    const [kelasList, setKelasList] = useState([]);
+    const [selectedClass, setSelectedClass] = useState('');
+    const [searchTerm, setSearchTerm] = useState('');
 
     const today = new Date();
     const dateString = today.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-    async function fetchLaptops() {
+    async function fetchData() {
         setLoading(true);
         try {
-            const res = await fetch('/api/laptops');
-            if (res.ok) {
-                const data = await res.json();
+            const [laptopsRes, kelasRes] = await Promise.all([
+                fetch('/api/laptops'),
+                fetch('/api/kelas')
+            ]);
+
+            if (laptopsRes.ok) {
+                const data = await laptopsRes.json();
                 const list = Array.isArray(data) ? data : [];
                 const laptopsWithStatus = list.map(laptop => ({ ...laptop, status: 'Belum Mengumpulkan' }));
                 setLaptops(laptopsWithStatus);
             } else {
                 setLaptops([]);
             }
+
+            if (kelasRes.ok) {
+                setKelasList(await kelasRes.json());
+            }
+
         } catch(e) { 
             console.error(e);
             setLaptops([]);
@@ -86,12 +166,13 @@ const AbsensiContent = () => {
     }
 
     useEffect(() => {
-        fetchLaptops();
+        fetchData();
     }, []);
 
     const handleSelectAll = (e) => {
+        const filtered = filteredLaptops; // Select all from currently filtered list
         if (e.target.checked) {
-            setSelectedLaptops(laptops.map(l => l.id));
+            setSelectedLaptops(filtered.map(l => l.id));
         } else {
             setSelectedLaptops([]);
         }
@@ -117,10 +198,8 @@ const AbsensiContent = () => {
             });
 
             if (res.ok) {
-                const updatedLaptops = laptops.map(laptop => 
-                    selectedLaptops.includes(laptop.id) ? { ...laptop, status: newStatus } : laptop
-                );
-                setLaptops(updatedLaptops);
+                // Refetch data to get the correct statuses from the server
+                await fetchData();
                 setIsCheckInAction(!isCheckInAction);
                 setSelectedLaptops([]);
             } else {
@@ -140,6 +219,12 @@ const AbsensiContent = () => {
         return 'bg-yellow-100 text-yellow-800';
     };
 
+    const filteredLaptops = laptops.filter(laptop => {
+        const matchesClass = selectedClass ? laptop.kelas === selectedClass : true;
+        const matchesSearch = searchTerm ? laptop.nama_pemilik.toLowerCase().includes(searchTerm.toLowerCase()) : true;
+        return matchesClass && matchesSearch;
+    });
+
     if (loading) {
         return (
              <div className="bg-white p-6 rounded-lg shadow-md text-center">
@@ -155,8 +240,25 @@ const AbsensiContent = () => {
             <p className="text-gray-500">{dateString}</p>
         </div>
         <div className="bg-white p-6 rounded-lg shadow-md">
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <input 
+                    type="text"
+                    placeholder="Cari nama pemilik..."
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                    className="md:col-span-2 p-2 border border-gray-300 rounded-lg"
+                 />
+                 <select 
+                    value={selectedClass} 
+                    onChange={e => setSelectedClass(e.target.value)} 
+                    className="p-2 border border-gray-300 rounded-lg"
+                >
+                    <option value="">Semua Kelas</option>
+                    {kelasList.map(k => <option key={k.id} value={k.nama_kelas}>{k.nama_kelas}</option>)}
+                </select>
+            </div>
             <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-gray-800">Daftar Semua Laptop</h3>
+                <h3 className="text-lg font-semibold text-gray-800">Daftar Laptop ({filteredLaptops.length})</h3>
                 <button 
                     onClick={handleMasterAction}
                     disabled={selectedLaptops.length === 0 || updating}
@@ -177,7 +279,7 @@ const AbsensiContent = () => {
                                     type="checkbox" 
                                     className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                     onChange={handleSelectAll}
-                                    checked={laptops.length > 0 && selectedLaptops.length === laptops.length}
+                                    checked={filteredLaptops.length > 0 && selectedLaptops.length === filteredLaptops.length}
                                 />
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pemilik</th>
@@ -187,7 +289,7 @@ const AbsensiContent = () => {
                         </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                        {laptops.map((laptop) => (
+                        {filteredLaptops.map((laptop) => (
                             <tr key={laptop.id} className={selectedLaptops.includes(laptop.id) ? 'bg-blue-50' : ''}>
                                 <td className="px-4 py-4">
                                      <input 
@@ -223,12 +325,17 @@ const PerizinanContent = () => {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     
-    // Form state
+    // Form state for modal
     const [selectedClass, setSelectedClass] = useState('');
     const [selectedLaptopId, setSelectedLaptopId] = useState('');
     const [reason, setReason] = useState('');
     const [fromDateTime, setFromDateTime] = useState('');
     const [toDateTime, setToDateTime] = useState('');
+
+    // State for main page filters
+    const [searchTerm, setSearchTerm] = useState('');
+    const [classFilter, setClassFilter] = useState('');
+
 
     const fetchPermits = async () => {
         try {
@@ -309,8 +416,7 @@ const PerizinanContent = () => {
             });
 
             if (res.ok) {
-                const newPermit = await res.json();
-                setPermits([newPermit, ...permits]);
+                await fetchPermits(); // Refetch permits
                 setIsModalOpen(false);
                 resetForm();
             } else {
@@ -325,7 +431,13 @@ const PerizinanContent = () => {
         }
     };
 
-    const groupedPermits = groupPermitsByDate(permits);
+    const filteredPermitsList = permits.filter(p => {
+        const matchesClass = classFilter ? p.laptop.kelas === classFilter : true;
+        const matchesSearch = searchTerm ? p.laptop.nama_pemilik.toLowerCase().includes(searchTerm.toLowerCase()) : true;
+        return matchesClass && matchesSearch;
+    });
+
+    const groupedPermits = groupPermitsByDate(filteredPermitsList);
     const todayStr = new Date().toLocaleDateString('en-CA');
     const sortedDates = Object.keys(groupedPermits).sort((a, b) => new Date(b) - new Date(a));
     
@@ -345,6 +457,24 @@ const PerizinanContent = () => {
                 <PlusIcon className="w-5 h-5 mr-1" />
                 Tambah Izin
             </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 p-4 bg-white rounded-lg shadow-md">
+            <input 
+                type="text"
+                placeholder="Cari nama pemilik..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="md:col-span-2 p-2 border border-gray-300 rounded-lg"
+                />
+                <select 
+                value={classFilter} 
+                onChange={e => setClassFilter(e.target.value)} 
+                className="p-2 border border-gray-300 rounded-lg"
+            >
+                <option value="">Semua Kelas</option>
+                {kelasList.map(k => <option key={k.id} value={k.nama_kelas}>{k.nama_kelas}</option>)}
+            </select>
         </div>
 
         {/* Modal */}
@@ -383,8 +513,8 @@ const PerizinanContent = () => {
 
         {/* Display Permits */}
         <div className="space-y-6">
-            {permits.length === 0 && !loading ? (
-                <div className="text-center text-gray-500 mt-8">No permits found.</div>
+            {filteredPermitsList.length === 0 && !loading ? (
+                <div className="text-center text-gray-500 mt-8">No permits found for the selected filter.</div>
             ) : sortedDates.map(date => (
                 <div key={date} className={`p-4 rounded-lg ${date === todayStr ? 'bg-blue-50 border-2 border-blue-500' : 'bg-white shadow-md'}`}>
                     <h3 className="font-bold text-lg mb-2 text-gray-800">
@@ -392,7 +522,7 @@ const PerizinanContent = () => {
                         {date === todayStr && <span className="text-sm text-blue-600 ml-2">(Hari Ini)</span>}
                     </h3>
                     <div className="space-y-2">
-                        {groupedPermits[date].map(permit => (
+                        {groupedPermits[date]?.map(permit => (
                             <div key={permit.id} className="p-3 bg-gray-50 rounded-md flex justify-between items-center">
                                 <div>
                                     <p className="font-semibold text-gray-900">{permit.laptop.nama_pemilik} <span className="font-normal text-gray-600">({permit.laptop.kelas})</span></p>
@@ -418,22 +548,33 @@ const SitaContent = () => {
     const [selectedLaptop, setSelectedLaptop] = useState(null);
     const [reason, setReason] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [filter, setFilter] = useState('');
-    const [returningLaptopId, setReturningLaptopId] = useState(null); // New state for tracking return action
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedClass, setSelectedClass] = useState('');
+    const [kelasList, setKelasList] = useState([]);
+    const [returningLaptopId, setReturningLaptopId] = useState(null);
     
-    const fetchLaptops = async () => {
+    const fetchLaptopsAndClasses = async () => {
         setLoading(true);
         try {
-            const res = await fetch('/api/laptops');
-            if (res.ok) {
-                const data = await res.json();
+            const [laptopsRes, kelasRes] = await Promise.all([
+                fetch('/api/laptops'),
+                fetch('/api/kelas')
+            ]);
+            
+            if (laptopsRes.ok) {
+                const data = await laptopsRes.json();
                 setLaptops(Array.isArray(data) ? data : []);
             } else {
                 console.error('Failed to fetch laptops');
                 setLaptops([]);
             }
+
+            if (kelasRes.ok) {
+                setKelasList(await kelasRes.json());
+            }
+
         } catch (error) {
-            console.error('Error fetching laptops:', error);
+            console.error('Error fetching data:', error);
             setLaptops([]);
         } finally {
             setLoading(false);
@@ -441,7 +582,7 @@ const SitaContent = () => {
     };
 
     useEffect(() => {
-        fetchLaptops();
+        fetchLaptopsAndClasses();
     }, []);
 
     const openConfiscateModal = (laptop) => {
@@ -473,7 +614,7 @@ const SitaContent = () => {
             });
 
             if (res.ok) {
-                await fetchLaptops(); // Refetch to update status
+                await fetchLaptopsAndClasses(); // Refetch to update status
                 closeConfiscateModal();
             } else {
                 const errorData = await res.json();
@@ -491,7 +632,7 @@ const SitaContent = () => {
         if (!window.confirm('Are you sure you want to return this laptop?')) {
             return;
         }
-        setReturningLaptopId(laptopId); // Track which laptop is being returned
+        setReturningLaptopId(laptopId);
         try {
             const res = await fetch('/api/sita', {
                 method: 'PUT',
@@ -500,7 +641,7 @@ const SitaContent = () => {
             });
 
             if (res.ok) {
-                await fetchLaptops(); // Refetch to update status
+                await fetchLaptopsAndClasses(); // Refetch to update status
             } else {
                 const errorData = await res.json();
                 alert(`Failed to return laptop: ${errorData.error || 'Unknown error'}`);
@@ -509,15 +650,15 @@ const SitaContent = () => {
             console.error('Error returning laptop:', error);
             alert('An error occurred while returning the laptop.');
         } finally {
-            setReturningLaptopId(null); // Clear tracking
+            setReturningLaptopId(null);
         }
     };
     
-    const filteredLaptops = laptops.filter(laptop => 
-        laptop.nama_pemilik.toLowerCase().includes(filter.toLowerCase()) ||
-        laptop.no_loker.toLowerCase().includes(filter.toLowerCase()) ||
-        (laptop.kelas && laptop.kelas.toLowerCase().includes(filter.toLowerCase()))
-    );
+    const filteredLaptops = laptops.filter(laptop => {
+        const matchesClass = selectedClass ? laptop.kelas === selectedClass : true;
+        const matchesSearch = searchTerm ? laptop.nama_pemilik.toLowerCase().includes(searchTerm.toLowerCase()) : true;
+        return matchesClass && matchesSearch;
+    });
 
     if (loading) {
         return <div className="text-center p-8 text-gray-500">Loading laptops...</div>;
@@ -528,14 +669,22 @@ const SitaContent = () => {
         <h2 className="text-2xl font-bold text-gray-900 mb-6">Sita Laptop</h2>
         
         <div className="bg-white p-6 rounded-lg shadow-md">
-            <div className="mb-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                  <input 
                     type="text"
-                    placeholder="Cari berdasarkan nama, loker, atau kelas..."
-                    value={filter}
-                    onChange={e => setFilter(e.target.value)}
-                    className="w-full p-2 border border-gray-300 rounded-lg"
+                    placeholder="Cari nama pemilik..."
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                    className="md:col-span-2 p-2 border border-gray-300 rounded-lg"
                  />
+                 <select 
+                    value={selectedClass} 
+                    onChange={e => setSelectedClass(e.target.value)} 
+                    className="p-2 border border-gray-300 rounded-lg"
+                >
+                    <option value="">Semua Kelas</option>
+                    {kelasList.map(k => <option key={k.id} value={k.nama_kelas}>{k.nama_kelas}</option>)}
+                </select>
             </div>
             <div className="overflow-x-auto border border-gray-200 rounded-lg">
                 <table className="min-w-full divide-y divide-gray-200">
@@ -565,7 +714,7 @@ const SitaContent = () => {
                                     {laptop.is_confiscated ? (
                                         <button
                                             onClick={() => handleReturn(laptop.id)}
-                                            disabled={returningLaptopId === laptop.id} // Disable while returning
+                                            disabled={returningLaptopId === laptop.id}
                                             className={`px-4 py-2 text-sm font-medium text-white rounded-lg shadow-sm 
                                                 ${returningLaptopId === laptop.id 
                                                     ? 'bg-gray-400 cursor-not-allowed' 
