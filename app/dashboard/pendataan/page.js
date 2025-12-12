@@ -22,6 +22,7 @@ const PlusIcon = ({ className }) => (<svg className={className} fill="none" view
 const tabs = [
   { name: 'Overview & Statistik', icon: ChartBarIcon, component: 'Overview' },
   { name: 'Pengabsenan Laptop', icon: CheckCircleIcon, component: 'Absensi' },
+  { name: 'Belum Mengumpulkan', icon: ShieldExclamationIcon, component: 'BelumMengumpulkan' },
   { name: 'Perizinan Laptop', icon: ClipboardListIcon, component: 'Perizinan' },
   { name: 'Sita Laptop', icon: ShieldExclamationIcon, component: 'Sita' },
 ];
@@ -127,7 +128,7 @@ const OverviewContent = () => {
 const AbsensiContent = () => {
     const [laptops, setLaptops] = useState([]);
     const [selectedLaptops, setSelectedLaptops] = useState([]);
-    const [isCheckInAction, setIsCheckInAction] = useState(true); // true = "Kumpulkan", false = "Batal Kumpulkan"
+    const [buttonAction, setButtonAction] = useState('disabled'); // 'kumpulkan', 'batal', or 'disabled'
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState(false);
     const [kelasList, setKelasList] = useState([]);
@@ -147,9 +148,7 @@ const AbsensiContent = () => {
 
             if (laptopsRes.ok) {
                 const data = await laptopsRes.json();
-                const list = Array.isArray(data) ? data : [];
-                const laptopsWithStatus = list.map(laptop => ({ ...laptop, status: 'Belum Mengumpulkan' }));
-                setLaptops(laptopsWithStatus);
+                setLaptops(Array.isArray(data) ? data : []);
             } else {
                 setLaptops([]);
             }
@@ -169,6 +168,25 @@ const AbsensiContent = () => {
         fetchData();
     }, []);
 
+    useEffect(() => {
+        if (selectedLaptops.length === 0) {
+            setButtonAction('disabled');
+            return;
+        }
+
+        const laptopsInSelection = laptops.filter(l => selectedLaptops.includes(l.id));
+        const allCollected = laptopsInSelection.every(l => l.status === 'Mengumpulkan');
+        const allNotCollected = laptopsInSelection.every(l => l.status === 'Belum Mengumpulkan');
+
+        if (allCollected) {
+            setButtonAction('batal');
+        } else if (allNotCollected) {
+            setButtonAction('kumpulkan');
+        } else {
+            setButtonAction('disabled');
+        }
+    }, [selectedLaptops, laptops]);
+
     const handleSelectAll = (e) => {
         const filtered = filteredLaptops; // Select all from currently filtered list
         if (e.target.checked) {
@@ -187,8 +205,10 @@ const AbsensiContent = () => {
     };
 
     const handleMasterAction = async () => {
+        if (buttonAction === 'disabled') return;
+
         setUpdating(true);
-        const newStatus = isCheckInAction ? 'Mengumpulkan' : 'Belum Mengumpulkan';
+        const newStatus = buttonAction === 'kumpulkan' ? 'Mengumpulkan' : 'Belum Mengumpulkan';
         
         try {
             const res = await fetch('/api/pendataan/absen', {
@@ -198,9 +218,7 @@ const AbsensiContent = () => {
             });
 
             if (res.ok) {
-                // Refetch data to get the correct statuses from the server
                 await fetchData();
-                setIsCheckInAction(!isCheckInAction);
                 setSelectedLaptops([]);
             } else {
                 const errorData = await res.json();
@@ -233,6 +251,12 @@ const AbsensiContent = () => {
         )
     }
 
+    const getButtonText = () => {
+        if (buttonAction === 'kumpulkan') return `Kumpulkan ${selectedLaptops.length} Terpilih`;
+        if (buttonAction === 'batal') return `Batal Kumpulkan ${selectedLaptops.length} Terpilih`;
+        return 'Pilih Aksi';
+    }
+
     return (
     <div>
         <div className="mb-6">
@@ -261,12 +285,14 @@ const AbsensiContent = () => {
                 <h3 className="text-lg font-semibold text-gray-800">Daftar Laptop ({filteredLaptops.length})</h3>
                 <button 
                     onClick={handleMasterAction}
-                    disabled={selectedLaptops.length === 0 || updating}
+                    disabled={buttonAction === 'disabled' || updating}
                     className={`px-4 py-2 text-sm font-medium text-white rounded-lg shadow-sm disabled:opacity-50 disabled:cursor-not-allowed
-                        ${isCheckInAction ? 'bg-blue-600 hover:bg-blue-700' : 'bg-yellow-600 hover:bg-yellow-700'}
+                        ${buttonAction === 'kumpulkan' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+                        ${buttonAction === 'batal' ? 'bg-yellow-600 hover:bg-yellow-700' : ''}
+                        ${buttonAction === 'disabled' ? 'bg-gray-400' : ''}
                     `}
                 >
-                    {updating ? 'Updating...' : (isCheckInAction ? `Kumpulkan ${selectedLaptops.length} Terpilih` : `Batal Kumpulkan ${selectedLaptops.length} Terpilih`)}
+                    {updating ? 'Updating...' : getButtonText()}
                 </button>
             </div>
             
@@ -776,9 +802,208 @@ const SitaContent = () => {
     );
 };
 
+const BelumMengumpulkanContent = () => {
+    const [laptops, setLaptops] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedClass, setSelectedClass] = useState('');
+    const [kelasList, setKelasList] = useState([]);
+    const [confiscatingLaptopId, setConfiscatingLaptopId] = useState(null);
+    const [isConfiscatingAll, setIsConfiscatingAll] = useState(false);
+
+    const fetchLaptops = async () => {
+        setLoading(true);
+        try {
+            const res = await fetch('/api/laptops/belum-mengumpulkan');
+            if (res.ok) {
+                const data = await res.json();
+                setLaptops(Array.isArray(data) ? data : []);
+            } else {
+                console.error('Failed to fetch laptops');
+                setLaptops([]);
+            }
+        } catch (error) {
+            console.error('Error fetching laptops:', error);
+            setLaptops([]);
+        } finally {
+            setLoading(false);
+        }
+    };
+    
+    const fetchKelas = async () => {
+        try {
+            const res = await fetch('/api/kelas');
+            if (res.ok) {
+                setKelasList(await res.json());
+            }
+        } catch (error) {
+            console.error('Error fetching kelas:', error);
+        }
+    
+    }
+
+    useEffect(() => {
+        fetchLaptops();
+        fetchKelas();
+    }, []);
+
+    const handleConfiscate = async (laptopId) => {
+        if (!window.confirm('Are you sure you want to confiscate this laptop?')) {
+            return;
+        }
+        setConfiscatingLaptopId(laptopId);
+        try {
+            const res = await fetch('/api/sita', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    laptopId,
+                    reason: 'Tidak mengumpulkan laptop pada waktunya',
+                }),
+            });
+
+            if (res.ok) {
+                await fetchLaptops(); // Refetch to update list
+            } else {
+                const errorData = await res.json();
+                alert(`Failed to confiscate laptop: ${errorData.error || 'Unknown error'}`);
+            }
+        } catch (error) {
+            console.error('Error confiscating laptop:', error);
+            alert('An error occurred while confiscating the laptop.');
+        } finally {
+            setConfiscatingLaptopId(null);
+        }
+    };
+
+    const handleConfiscateAll = async () => {
+        if (filteredLaptops.length === 0) {
+            alert('Tidak ada laptop untuk disita.');
+            return;
+        }
+
+        if (!window.confirm(`Are you sure you want to confiscate all ${filteredLaptops.length} laptops?`)) {
+            return;
+        }
+
+        setIsConfiscatingAll(true);
+        const laptopIds = filteredLaptops.map(l => l.id);
+        
+        try {
+            const res = await fetch('/api/sita', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    laptopIds, // Send an array of IDs
+                    reason: 'Tidak mengumpulkan laptop pada waktunya',
+                }),
+            });
+
+            if (res.ok) {
+                await fetchLaptops(); // Refetch to update list
+            } else {
+                const errorData = await res.json();
+                alert(`Failed to confiscate laptops: ${errorData.error || 'Unknown error'}`);
+            }
+        } catch (error) {
+            console.error('Error confiscating laptops:', error);
+            alert('An error occurred while confiscating the laptops.');
+        } finally {
+            setIsConfiscatingAll(false);
+        }
+    };
+
+    const filteredLaptops = laptops.filter(laptop => {
+        const matchesClass = selectedClass ? laptop.kelas === selectedClass : true;
+        const matchesSearch = searchTerm ? laptop.nama_pemilik.toLowerCase().includes(searchTerm.toLowerCase()) : true;
+        return matchesClass && matchesSearch;
+    });
+
+    if (loading) {
+        return <div className="text-center p-8 text-gray-500">Loading laptops...</div>;
+    }
+
+    return (
+        <div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">Laptop Belum Dikembalikan</h2>
+            
+            <div className="bg-white p-6 rounded-lg shadow-md">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                     <input 
+                        type="text"
+                        placeholder="Cari nama pemilik..."
+                        value={searchTerm}
+                        onChange={e => setSearchTerm(e.target.value)}
+                        className="md:col-span-2 p-2 border border-gray-300 rounded-lg"
+                     />
+                     <select 
+                        value={selectedClass} 
+                        onChange={e => setSelectedClass(e.target.value)} 
+                        className="p-2 border border-gray-300 rounded-lg"
+                    >
+                        <option value="">Semua Kelas</option>
+                        {kelasList.map(k => <option key={k.id} value={k.nama_kelas}>{k.nama_kelas}</option>)}
+                    </select>
+                </div>
+                <div className="flex justify-end mb-4">
+                    <button
+                        onClick={handleConfiscateAll}
+                        disabled={isConfiscatingAll || filteredLaptops.length === 0}
+                        className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg shadow-sm hover:bg-red-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                    >
+                        {isConfiscatingAll ? 'Menyita Semua...' : 'Sita Semua'}
+                    </button>
+                </div>
+                <div className="overflow-x-auto border border-gray-200 rounded-lg">
+                    <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                            <tr>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pemilik</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Loker</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
+                                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                            {filteredLaptops.map((laptop) => (
+                                <tr key={laptop.id}>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{laptop.nama_pemilik}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{laptop.no_loker}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{laptop.kelas}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-center">
+                                        {laptop.is_confiscated ? (
+                                            <span className="py-1 px-3 rounded-full text-xs font-semibold bg-gray-100 text-gray-800">
+                                                Laptop sudah disita
+                                            </span>
+                                        ) : (
+                                            <button
+                                                onClick={() => handleConfiscate(laptop.id)}
+                                                disabled={confiscatingLaptopId === laptop.id || isConfiscatingAll}
+                                                className={`px-4 py-2 text-sm font-medium text-white rounded-lg shadow-sm 
+                                                    ${confiscatingLaptopId === laptop.id 
+                                                        ? 'bg-gray-400 cursor-not-allowed' 
+                                                        : 'bg-red-600 hover:bg-red-700'
+                                                    }`
+                                                }
+                                            >
+                                                {confiscatingLaptopId === laptop.id ? 'Menyita...' : 'Sita'}
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 const contentMap = {
     'Overview': <OverviewContent />,
     'Absensi': <AbsensiContent />,
+    'BelumMengumpulkan': <BelumMengumpulkanContent />,
     'Perizinan': <PerizinanContent />,
     'Sita': <SitaContent />,
 };

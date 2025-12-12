@@ -36,18 +36,25 @@ async function ensureTableExists() {
 export async function GET() {
     try {
         await ensureTableExists();
+        const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+
         const laptops = await query({
             query: `
                 SELECT 
-                    l.*,
+                    l.id,
+                    l.nama_pemilik,
+                    l.no_loker,
+                    l.kelas,
+                    COALESCE(al.status, 'Belum Mengumpulkan') as status,
                     s.id IS NOT NULL AS is_confiscated,
                     s.alasan AS confiscation_reason,
                     s.tanggal_sita AS confiscation_date
                 FROM laptops l
                 LEFT JOIN sita_laptop s ON l.id = s.laptop_id AND s.tanggal_pengembalian IS NULL
+                LEFT JOIN absensi_laptop al ON l.id = al.laptop_id AND al.absen_date = ?
                 ORDER BY l.nama_pemilik ASC
             `,
-            values: [],
+            values: [today],
         });
         return NextResponse.json(laptops);
     } catch (error) {
