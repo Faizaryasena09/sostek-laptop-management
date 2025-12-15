@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import Sidebar from '@/app/components/Sidebar';
 
 const HamburgerIcon = ({ className }) => (
@@ -13,6 +14,21 @@ const HamburgerIcon = ({ className }) => (
 
 export default function DashboardClientLayout({ userName, userRole, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const role = userRole.toLowerCase();
+    if (role === 'petugas') {
+      if (pathname !== '/dashboard/pendataan' && pathname !== '/dashboard/laporan') {
+        router.push('/dashboard/pendataan');
+      }
+    } else if (role === 'supervisor') {
+      if (pathname !== '/dashboard/laporan') {
+        router.push('/dashboard/laporan');
+      }
+    }
+  }, [pathname, userRole, router]);
 
   return (
     <div className="relative flex h-screen bg-zinc-900/95">

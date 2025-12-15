@@ -108,6 +108,88 @@ const StatusGrid = ({ data, startDate, endDate }) => {
     );
 };
 
+const ExportData = () => {
+    const [startDate, setStartDate] = useState(() => new Date().toISOString().split('T')[0]);
+    const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+    const [status, setStatus] = useState('Semua');
+    const [exporting, setExporting] = useState(false);
+
+    const handleExport = async () => {
+        setExporting(true);
+        const params = new URLSearchParams({ startDate, endDate, status });
+        try {
+            const res = await fetch(`/api/laptops/export?${params.toString()}`);
+            if (res.ok) {
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `laporan_${startDate}_${endDate}_${status}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+            } else {
+                const error = await res.json();
+                alert(`Failed to export data: ${error.error}`);
+            }
+        } catch (error) {
+            console.error('Error exporting data:', error);
+            alert('An error occurred while exporting the data.');
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    return (
+        <div className="bg-white p-6 rounded-lg shadow-md mt-8">
+            <h2 className="text-xl font-bold text-gray-800 mb-4">Export Data Laporan</h2>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Dari Tanggal</label>
+                    <input
+                        type="date"
+                        value={startDate}
+                        onChange={e => setStartDate(e.target.value)}
+                        className="w-full p-2 border border-gray-300 rounded-lg"
+                    />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Hingga Tanggal</label>
+                    <input
+                        type="date"
+                        value={endDate}
+                        onChange={e => setEndDate(e.target.value)}
+                        className="w-full p-2 border border-gray-300 rounded-lg"
+                    />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <select
+                        value={status}
+                        onChange={e => setStatus(e.target.value)}
+                        className="w-full p-2 border border-gray-300 rounded-lg"
+                    >
+                        <option value="Semua">Semua</option>
+                        <option value="Disita">Disita</option>
+                        <option value="Aman">Aman</option>
+                        <option value="Tidak Mengumpulkan">Tidak Mengumpulkan</option>
+                    </select>
+                </div>
+                <div>
+                    <button
+                        onClick={handleExport}
+                        disabled={exporting}
+                        className="w-full bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
+                    >
+                        {exporting ? 'Exporting...' : 'Export ke Excel'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 export default function LaporanPage() {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -252,6 +334,7 @@ export default function LaporanPage() {
                     </div>
                 )}
             </div>
+            <ExportData />
         </div>
     );
 }

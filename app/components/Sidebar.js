@@ -58,7 +58,6 @@ const menuItems = [
   { href: '/dashboard/pendataan', label: 'Pendataan', icon: PendataanIcon },
   { href: '/dashboard/laporan', label: 'Laporan', icon: ChartBarIcon },
   { href: '/dashboard/users', label: 'Users', icon: UsersIcon },
-  { href: '/dashboard/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
 export default function Sidebar({ userName, userRole, setSidebarOpen }) {
@@ -86,6 +85,20 @@ export default function Sidebar({ userName, userRole, setSidebarOpen }) {
         <line x1="6" y1="6" x2="18" y2="18"></line>
     </svg>
   );
+
+  const filteredMenuItems = menuItems.filter(item => {
+    const role = userRole ? userRole.toLowerCase() : '';
+    if (role === 'admin') {
+      return true;
+    }
+    if (role === 'petugas') {
+      return item.href.includes('pendataan') || item.href.includes('laporan');
+    }
+    if (role === 'supervisor') {
+      return item.href.includes('laporan');
+    }
+    return false;
+  });
 
   return (
     // Ubah width ke w-64 atau w-60 agar ramping. Gunakan border-r yang sangat tipis.
@@ -115,7 +128,7 @@ export default function Sidebar({ userName, userRole, setSidebarOpen }) {
           Main Menu
         </p>
         
-        {menuItems.map((item) => {
+        {filteredMenuItems.map((item) => {
           const isActive = item.href === '/dashboard' ? pathname === item.href : pathname.startsWith(item.href);
           const Icon = item.icon;
 
