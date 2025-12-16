@@ -43,7 +43,7 @@ function LaptopForm({ initialData = null, onSubmit, onClose, isEdit = false, kel
     const [formData, setFormData] = useState({
         nama_pemilik: initialData?.nama_pemilik || '',
         no_loker: initialData?.no_loker || '',
-        kelas: initialData?.kelas || (kelasList.length > 0 ? kelasList[0].nama_kelas : '')
+        kelas_id: initialData?.kelas_id || (kelasList.length > 0 ? kelasList[0].id : '')
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -100,9 +100,9 @@ function LaptopForm({ initialData = null, onSubmit, onClose, isEdit = false, kel
                 </div>
                 <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
-                    <select name="kelas" value={formData.kelas} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-black">
+                    <select name="kelas_id" value={formData.kelas_id} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-black">
                         {kelasList.map(k => (
-                            <option key={k.id} value={k.nama_kelas}>{k.nama_kelas}</option>
+                            <option key={k.id} value={k.id}>{k.nama_kelas}</option>
                         ))}
                     </select>
                 </div>
@@ -228,7 +228,7 @@ export default function LaptopsPage() {
     );
 
     if (classFilter) {
-        filtered = filtered.filter(laptop => laptop.kelas === classFilter);
+        filtered = filtered.filter(laptop => laptop.kelas_id == classFilter);
     }
     
     setFilteredLaptops(filtered);
@@ -272,10 +272,13 @@ export default function LaptopsPage() {
       {/* 1. HEADER & ACTIONS */}
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
         <div>
-            <h1 className="text-3xl font-bold text-gray-900">Manage Laptops</h1>
-            <p className="text-gray-500 text-sm mt-1">Total {laptops.length} laptops registered.</p>
+            <h1 className="text-3xl font-bold text-gray-900">Data Siswa</h1>
+            <p className="text-gray-500 text-sm mt-1">Total {laptops.length} data Siswa.</p>
         </div>
         <div className="flex gap-3">
+            <a href="/api/laptops/template" download className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 shadow-sm">
+                Download Template
+            </a>
              <button onClick={() => openModal('import')} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 shadow-sm">
                 Import Excel
             </button>
@@ -307,7 +310,7 @@ export default function LaptopsPage() {
             >
                 <option value="">All Classes</option>
                 {kelasList.map(k => (
-                    <option key={k.id} value={k.nama_kelas}>{k.nama_kelas}</option>
+                    <option key={k.id} value={k.id}>{k.nama_kelas}</option>
                 ))}
             </select>
         </div>

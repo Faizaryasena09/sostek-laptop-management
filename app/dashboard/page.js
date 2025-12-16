@@ -99,19 +99,19 @@ export default function DashboardPage() {
         <h1 className="text-3xl font-bold text-gray-900">
             {greeting}, <span className="text-blue-600">{user.username}</span>! 👋
         </h1>
-        <p className="text-gray-500 mt-2">Here's what's happening with your inventory today.</p>
+        <p className="text-gray-500 mt-2">Sistem Manajemen Laptop ABBBSKP</p>
       </div>
 
       {/* 2. Stats Grid (Data Dummy untuk Visual) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <StatCard 
-            title="Total Laptops" 
+            title="Total Siswa" 
             value={stats.totalLaptops} 
             icon={<LaptopIcon />} 
             colorClass="bg-blue-500" // Background untuk icon wrapper
         />
         <StatCard 
-            title="Total Classes" 
+            title="Jumlah Kelas" 
             value={stats.totalClasses} 
             icon={<ClassIcon />} 
             colorClass="bg-green-500" 
@@ -129,7 +129,7 @@ export default function DashboardPage() {
         
         {/* Kolom Kiri: Quick Actions */}
         <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">Quick Actions</h3>
+            <h3 className="text-lg font-bold text-gray-800 mb-4">Aksi Cepat</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Link href="/dashboard/laptops" className="group flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all cursor-pointer">
                     <div className="flex items-center gap-3">
@@ -137,8 +137,8 @@ export default function DashboardPage() {
                             <LaptopIcon />
                         </div>
                         <div>
-                            <p className="font-semibold text-gray-700 group-hover:text-blue-700">Manage Laptops</p>
-                            <p className="text-xs text-gray-500">Add, edit or track devices</p>
+                            <p className="font-semibold text-gray-700 group-hover:text-blue-700">Manajemen Laptop Siswa</p>
+                            <p className="text-xs text-gray-500">Tambah, edit atau pantau laptop siswa</p>
                         </div>
                     </div>
                     <ArrowRightIcon />
@@ -150,8 +150,8 @@ export default function DashboardPage() {
                             <UsersIcon />
                         </div>
                         <div>
-                            <p className="font-semibold text-gray-700 group-hover:text-purple-700">Manage Users</p>
-                            <p className="text-xs text-gray-500">System access control</p>
+                            <p className="font-semibold text-gray-700 group-hover:text-purple-700">Manajemen Pengguna</p>
+                            <p className="text-xs text-gray-500">Sistem kontrol akses pengguna</p>
                         </div>
                     </div>
                     <ArrowRightIcon />

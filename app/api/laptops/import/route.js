@@ -23,16 +23,22 @@ export async function POST(request) {
             return NextResponse.json({ message: 'Excel file is empty or has an invalid format' }, { status: 400 });
         }
 
-        // Assuming Excel columns are "Nama Pemilik", "No Loker", and "Kelas"
+        // Fetch all classes to map names to IDs
+        const kelasData = await query({ query: "SELECT id, nama_kelas FROM kelas" });
+        const kelasMap = new Map(kelasData.map(k => [k.nama_kelas.toLowerCase(), k.id]));
+
         const laptopsToInsert = data.map(row => {
             const namaPemilik = row['Nama Pemilik'] || row['nama_pemilik'];
             const noLoker = row['No Loker'] || row['no_loker'];
-            const kelas = row['Kelas'] || row['kelas'];
-
+            const kelasName = row['Kelas'] || row['kelas'];
+            
             if (!namaPemilik || !noLoker) {
                 return null;
             }
-            return [namaPemilik, noLoker, kelas || null];
+
+            const kelas_id = kelasName ? kelasMap.get(kelasName.toLowerCase()) : null;
+            
+            return [namaPemilik, noLoker, kelas_id || null];
         }).filter(Boolean);
 
         if (laptopsToInsert.length === 0) {
@@ -41,7 +47,7 @@ export async function POST(request) {
 
         for (const laptop of laptopsToInsert) {
             await query({
-                query: "INSERT INTO laptops (nama_pemilik, no_loker, kelas) VALUES (?, ?, ?)",
+                query: "INSERT INTO laptops (nama_pemilik, no_loker, kelas_id) VALUES (?, ?, ?)",
                 values: laptop,
             });
         }

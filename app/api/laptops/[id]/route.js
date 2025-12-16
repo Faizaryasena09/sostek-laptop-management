@@ -2,18 +2,18 @@
 import { query } from '@/lib/db';
 import { NextResponse } from 'next/server';
 
-export async function PUT(request, { params }) {
+export async function PUT(request, context) {
     try {
-        const { id } = params;
-        const { nama_pemilik, no_loker, kelas } = await request.json();
+        const { id } = context.params;
+        const { nama_pemilik, no_loker, kelas_id } = await request.json();
 
         if (!nama_pemilik || !no_loker) {
             return NextResponse.json({ message: 'Nama Pemilik and No Loker are required' }, { status: 400 });
         }
 
         const result = await query({
-            query: "UPDATE laptops SET nama_pemilik = ?, no_loker = ?, kelas = ? WHERE id = ?",
-            values: [nama_pemilik, no_loker, kelas || null, id],
+            query: "UPDATE laptops SET nama_pemilik = ?, no_loker = ?, kelas_id = ? WHERE id = ?",
+            values: [nama_pemilik, no_loker, kelas_id || null, id],
         });
 
         if (result.affectedRows === 0) {
@@ -26,9 +26,9 @@ export async function PUT(request, { params }) {
     }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, context) {
     try {
-        const { id } = params;
+        const { id } = context.params;
 
         const result = await query({
             query: "DELETE FROM laptops WHERE id = ?",
